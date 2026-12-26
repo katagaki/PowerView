@@ -116,15 +116,4 @@ struct ScreenSection: View {
         }
         .inspectorCardStyle()
     }
-
-    private func row(_ name: LocalizedStringResource, _ value: String) -> some View {
-        GridRow {
-            Text(name)
-            Text(value)
-                .monospacedDigit()
-                .fontWeight(.semibold)
-                .gridColumnAlignment(.trailing)
-        }
-        .font(.footnote)
-    }
 }

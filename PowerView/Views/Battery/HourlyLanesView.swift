@@ -77,8 +77,8 @@ struct HourlyLanesView: View {
         }
         .padding(.vertical, 8)
         .overlay(alignment: .top) {
-            if selectedHour != nil {
-                SelectionCard(hour: selectedHour, lanes: lanes, day: day, hourly: hourly)
+            if let hour = selectedHour {
+                HourSelectionCard(hour: hour, day: day, hourly: hourly, rows: rows(at: hour, lanes: lanes))
             }
         }
         .animation(.easeOut(duration: 0.15), value: selection == nil)
@@ -111,52 +111,13 @@ struct HourlyLanesView: View {
         }
     }
 
-    private struct SelectionCard: View {
-        let hour: Int?
-        let lanes: [Lane]
-        let day: DayReport
-        let hourly: HourlyLanes
-
-        var body: some View {
-            VStack(alignment: .leading, spacing: 6) {
-                if let hour {
-                    HStack {
-                        Text("\(day.axis.clock(Double(hour)))–\(day.axis.clock(Double(hour + 1)))")
-                            .font(.headline)
-                        Spacer()
-                        if hourly.plugged[hour] >= 1800 {
-                            Label("Plugged In", systemImage: "powerplug.portrait.fill")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 3) {
-                        ForEach(lanes) { lane in
-                            if hour < lane.values.count {
-                                row(lane.name, lane.format(lane.values[hour]), lane.color)
-                            }
-                        }
-                        if day.hasKeepAlive {
-                            row("Connection", hourly.connection(at: hour), .blue)
-                        }
-                    }
-                }
-            }
-            .inspectorCardStyle()
+    private func rows(at hour: Int, lanes: [Lane]) -> [HourSelectionCard.Row] {
+        var rows = lanes.filter { hour < $0.values.count }.map {
+            HourSelectionCard.Row(name: $0.name, value: $0.format($0.values[hour]), color: $0.color)
         }
-
-        private func row(_ name: LocalizedStringResource, _ value: String, _ color: Color) -> some View {
-            GridRow {
-                HStack(spacing: 6) {
-                    Circle().fill(color).frame(width: 7, height: 7)
-                    Text(name)
-                }
-                Text(value)
-                    .monospacedDigit()
-                    .fontWeight(.semibold)
-                    .gridColumnAlignment(.trailing)
-            }
-            .font(.footnote)
+        if day.hasKeepAlive {
+            rows.append(HourSelectionCard.Row(name: "Connection", value: hourly.connection(at: hour), color: .blue))
         }
+        return rows
     }
 }

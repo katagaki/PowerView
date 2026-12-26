@@ -79,16 +79,9 @@ struct NetworkSection: View {
     }
 
     private var legend: some View {
-        HStack(spacing: 14) {
-            ForEach(["5G", "4G", "LTE", "3G"].filter { tech in detail.radio.contains { $0.technology == tech } }, id: \.self) { tech in
-                HStack(spacing: 4) {
-                    RoundedRectangle(cornerRadius: 2).fill(Self.color(for: tech)).frame(width: 10, height: 10)
-                    Text(tech)
-                }
-            }
-        }
-        .font(.caption)
-        .foregroundStyle(.secondary)
+        FlowLegend(items: ["5G", "4G", "LTE", "3G"]
+            .filter { tech in detail.radio.contains { $0.technology == tech } }
+            .map { ($0, Self.color(for: $0)) })
     }
 
     private var selectionCard: some View {
@@ -115,17 +108,6 @@ struct NetworkSection: View {
 
     private static func changes(_ count: Int) -> String {
         String(localized: "\(count) changes", comment: "A number of switches between cellular technologies, such as 5G and 4G.")
-    }
-
-    private func row(_ name: LocalizedStringResource, _ value: String) -> some View {
-        GridRow {
-            Text(name)
-            Text(value)
-                .monospacedDigit()
-                .fontWeight(.semibold)
-                .gridColumnAlignment(.trailing)
-        }
-        .font(.footnote)
     }
 
     private func technology(at hour: Double) -> String? {
