@@ -51,7 +51,6 @@ struct FocusOptions {
         systemProcesses = sorted.filter(\.isSystem)
     }
 
-    /// The app or system process with this bundle ID.
     func app(_ bundleID: String) -> FocusApp? {
         apps.first { $0.bundleID == bundleID } ?? systemProcesses.first { $0.bundleID == bundleID }
     }

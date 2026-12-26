@@ -6,7 +6,6 @@ nonisolated final class TarReader {
     struct Entry {
         let path: String
         let size: Int
-        let isFile: Bool
     }
 
     enum Action {
@@ -75,7 +74,7 @@ nonisolated final class TarReader {
             paxSize = nil
 
             let isFile = type == 0 || type == UInt8(ascii: "0") || type == UInt8(ascii: "7")
-            let entry = Entry(path: path, size: size, isFile: isFile)
+            let entry = Entry(path: path, size: size)
             let action = isFile ? try decide(entry) : .skip
             switch action {
             case .skip:

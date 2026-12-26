@@ -63,7 +63,6 @@ nonisolated struct SysdiagnoseImporter {
         let (days, unplugged, captured) = try analyzer.analyze(charging: charging) {
             progress(ImportProgress(stage: .analyzing, fraction: $0))
         }
-        let config = analyzer.config()
         let battery = analyzer.batteryInfo()
 
         progress(ImportProgress(stage: .saving, fraction: 1))
@@ -71,7 +70,7 @@ nonisolated struct SysdiagnoseImporter {
             captured: captured,
             deviceName: productType.map(DeviceNames.name(for:)) ?? Self.deviceKind(fromArchiveName: name) ?? "iPhone",
             productType: productType,
-            build: Self.build(fromArchiveName: name) ?? config.build,
+            build: Self.build(fromArchiveName: name) ?? analyzer.build(),
             timeZoneOffset: timeZone.secondsFromGMT(for: captured),
             whPerPercent: battery.whPerPercent ?? 0.187,
             battery: battery.info

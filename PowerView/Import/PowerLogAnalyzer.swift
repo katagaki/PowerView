@@ -14,7 +14,7 @@ nonisolated struct PowerLogAnalyzer {
     let db: SQLiteDatabase
     let timeZone: TimeZone
 
-    private static let batteryTable = "PLBatteryAgent_EventBackward_BatteryUI"
+    static let batteryTable = "PLBatteryAgent_EventBackward_BatteryUI"
     private static let rootEnergy = "PLAccountingOperator_Aggregate_RootNodeEnergy"
     private static let qualificationEnergy = "PLAccountingOperator_Aggregate_QualificationEnergy"
     private static let appRunTime = "PLAppTimeService_Aggregate_AppRunTime"
@@ -54,11 +54,6 @@ nonisolated struct PowerLogAnalyzer {
 
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
-        let formatter = DateFormatter()
-        formatter.calendar = calendar
-        formatter.timeZone = timeZone
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "yyyy-MM-dd"
 
         let nodes = Dictionary(db.rows("select ID, Name from PLAccountingOperator_EventNone_Nodes").compactMap { row -> (Int, String)? in
             guard let id = row[0].int, let name = row[1].string else { return nil }
@@ -86,7 +81,7 @@ nonisolated struct PowerLogAnalyzer {
             let next = calendar.date(byAdding: .day, value: 1, to: day)!
             days.append(analyzeSpan(
                 start: day.timeIntervalSince1970, end: next.timeIntervalSince1970,
-                date: formatter.string(from: day), isPartial: day == lastDay,
+                date: Format.dayKey(day, in: timeZone), isPartial: day == lastDay,
                 captured: last, nodes: nodes, cpuNode: cpuNode
             ))
             progress(Double(days.count) / total)
@@ -102,7 +97,7 @@ nonisolated struct PowerLogAnalyzer {
             let b = stretch.end ?? last + 1
             let hours = max(1, Int(((b - a) / 3600).rounded(.up)))
             var report = analyzeSpan(start: a, end: b, from: stretch.start, hours: hours,
-                                     date: formatter.string(from: origin), isPartial: stretch.end == nil,
+                                     date: Format.dayKey(origin, in: timeZone), isPartial: stretch.end == nil,
                                      captured: last, nodes: nodes, cpuNode: cpuNode)
             report.stretch = BatteryStretch(
                 unplugged: Date(timeIntervalSince1970: stretch.start),
@@ -121,9 +116,8 @@ nonisolated struct PowerLogAnalyzer {
         let tables = [Self.batteryTable, Self.rootEnergy, Self.qualificationEnergy, Self.appRunTime, Self.usageTime,
                       Self.keepAlive, Self.alwaysOnState, Self.lowPowerSource, Self.backlight, Self.registration,
                       Self.telephonyActivity, Self.networkUsage,
-                      "PLSpringBoardAgent_Aggregate_SBNotifications_Aggregate", "PLSleepWakeAgent_EventForward_PowerState",
-                      "PLBatteryAgent_EventBackward_Battery", "BatteryIntelligence_ThermalModel_Sample_7_2",
-                      "PLScreenStateAgent_EventForward_ScreenState", "PLDisplayAgent_EventForward_Display"]
+                      Self.notificationTable, Self.powerStateTable, Self.batteryDetailTable, Self.thermalModelTable,
+                      Self.screenStateTable, Self.displayTable]
         db.execute("begin")
         for (index, table) in tables.enumerated() where db.tableExists(table) {
             db.execute("create index if not exists pv_time_\(index) on \"\(table)\"(timestamp)")
@@ -341,7 +335,7 @@ nonisolated struct PowerLogAnalyzer {
 
     /// Rated capacity, cycle count and Wh per percent from the most recent battery record.
     func batteryInfo() -> (info: BatteryInfo?, whPerPercent: Double?) {
-        let table = "PLBatteryAgent_EventBackward_Battery"
+        let table = Self.batteryDetailTable
         guard db.tableExists(table) else { return (nil, nil) }
         let columns = db.columns(of: table)
         let wanted = ["CycleCount", "DesignCapacity", "AppleRawMaxCapacity", "NominalChargeCapacity"]
@@ -354,12 +348,9 @@ nonisolated struct PowerLogAnalyzer {
         return (info, whPerPercent)
     }
 
-    /// The OS build and device board from the power log's config table.
-    func config() -> (build: String?, device: String?) {
-        let table = "PLConfigAgent_EventNone_Config"
-        guard db.tableExists(table) else { return (nil, nil) }
-        let row = db.rows("select Build, Device from \(table) order by timestamp desc limit 1").first
-        return (row?[0].string, row?[1].string)
+    /// The OS build from the power log's config table.
+    func build() -> String? {
+        db.scalar("select Build from PLConfigAgent_EventNone_Config order by timestamp desc limit 1")?.string
     }
 
     // MARK: - Helpers

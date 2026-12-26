@@ -48,7 +48,7 @@ nonisolated enum HighlightRanker {
     }
 
     static func highlights(for day: DayReport, in days: [DayReport], stability: [StabilityEvent],
-                           whPerPercent: Double, limit: Int = 5) -> [Highlight] {
+                           whPerPercent: Double) -> [Highlight] {
         let others = days.filter { $0.id != day.id && !$0.partial }
         var candidates: [Highlight] = []
 
@@ -116,10 +116,9 @@ nonisolated enum HighlightRanker {
             let impact = Set(flagged.compactMap(\.bundleID)).reduce(0.0) { total, id in
                 total + percent(Double(day.apps?.first { $0.bundleID == id }?.background ?? 0) / 1000)
             }
-            let comparison = Comparison(factor: 2, isUnusual: true, median: nil)
             let text = String(localized: "**\(names.prefix(2).formatted(.list(type: .and)))** used heavy background CPU or disk",
                               comment: "Highlight: one or two app names. Text between ** is shown in bold; keep the ** in the translation.")
-            candidates.append(Highlight(kind: .heavyBackground, text: text, score: max(impact, minimumPercent) * comparison.factor))
+            candidates.append(Highlight(kind: .heavyBackground, text: text, score: max(impact, minimumPercent) * 2))
         }
 
         // Context findings, shown only when unusual for you
@@ -150,7 +149,7 @@ nonisolated enum HighlightRanker {
                               comment: "Highlight. Text between ** is shown in bold; keep the ** in the translation."))
         }
 
-        return Array(candidates.sorted { $0.score > $1.score }.prefix(limit))
+        return Array(candidates.sorted { $0.score > $1.score }.prefix(5))
     }
 
     /// An app's energy (Wh) on another day. App lists only hold the biggest consumers, so an app

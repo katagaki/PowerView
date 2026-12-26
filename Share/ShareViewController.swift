@@ -1,10 +1,3 @@
-//
-//  ShareViewController.swift
-//  Share
-//
-//  Created by Justin Xin on 2026/10/04.
-//
-
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
