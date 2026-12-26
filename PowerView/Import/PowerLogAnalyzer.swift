@@ -207,17 +207,22 @@ nonisolated struct PowerLogAnalyzer {
 
         // Settings events: Always-On Display and Low Power Mode
         var events: [SettingEvent] = []
-        var previous: (Int, Int?)?
+        // The last known states before the start, so the first record only counts when it differs from them.
+        var alwaysOn = db.scalar("select alwaysOnEnabledSetting from \(Self.alwaysOnState) where timestamp < ? and alwaysOnEnabledSetting is not null order by timestamp desc limit 1", s)?.int
+        var lowPowerMode = db.scalar("select lowPowerMode from \(Self.alwaysOnState) where timestamp < ? and lowPowerMode is not null order by timestamp desc limit 1", s)?.int
+        report.aodAtStart = alwaysOn.map { $0 != 0 }
         for row in db.rows("select timestamp, alwaysOnEnabledSetting, lowPowerMode from \(Self.alwaysOnState) where timestamp >= ? and timestamp < ? order by timestamp", s, b) {
             guard let t = row[0].double, let setting = row[1].int else { continue }
-            let lowPower = row[2].int
-            if previous == nil || previous!.0 != setting {
+            if let alwaysOn, alwaysOn != setting {
                 events.append(SettingEvent(hour: hour(t), text: "Always-On Display \(setting != 0 ? "on" : "off")"))
             }
-            if let lowPower, previous == nil || previous!.1 != lowPower {
-                events.append(SettingEvent(hour: hour(t), text: "Low Power Mode \(lowPower != 0 ? "on" : "off")"))
+            alwaysOn = setting
+            if let lowPower = row[2].int {
+                if let lowPowerMode, lowPowerMode != lowPower {
+                    events.append(SettingEvent(hour: hour(t), text: "Low Power Mode \(lowPower != 0 ? "on" : "off")"))
+                }
+                lowPowerMode = lowPower
             }
-            previous = (setting, lowPower)
         }
         for row in db.rows("select timestamp, LpmEnabled, Source from \(Self.lowPowerSource) where timestamp >= ? and timestamp < ?", s, b) {
             guard let t = row[0].double else { continue }
@@ -225,9 +230,6 @@ nonisolated struct PowerLogAnalyzer {
             events.append(SettingEvent(hour: hour(t), text: "Low Power Mode \((row[1].int ?? 0) != 0 ? "on" : "off")\(source)"))
         }
         if !events.isEmpty { report.events = events.sorted { $0.hour < $1.hour } }
-        if let setting = db.scalar("select alwaysOnEnabledSetting from \(Self.alwaysOnState) where timestamp < ? and alwaysOnEnabledSetting is not null order by timestamp desc limit 1", s)?.int {
-            report.aodAtStart = setting != 0
-        }
 
         // Event-level detail (only kept for the last couple of days)
         if count("select count(*) from \(Self.backlight) where timestamp >= ? and timestamp < ?") > 0 {
