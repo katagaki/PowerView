@@ -17,7 +17,7 @@ struct ReportLoaderView: View {
                 ProgressView()
             }
         }
-        .task(id: id) {
+        .task {
             do {
                 report = try await store.loadReport(id: id)
             } catch {
