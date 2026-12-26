@@ -19,6 +19,10 @@ final class ReportStore {
     /// The most recently opened report, so going back and forth doesn't re-read it from disk.
     private var openReport: PowerReport?
 
+    /// The import at the end of the queue.
+    private var lastImport: Task<Void, Never>?
+    private var isImportingSharedFiles = false
+
     var isImporting: Bool { progress != nil }
 
     init() {
@@ -38,9 +42,25 @@ final class ReportStore {
 
     // MARK: - Import
 
-    /// Imports a file. `accessSecurityScope` is for files picked from outside the sandbox.
+    /// Imports a file opened from another app. iOS copies these into Documents/Inbox and leaves deleting them to the app.
+    func importOpenedFile(at url: URL) async {
+        let inbox = URL.documentsDirectory.appending(path: "Inbox", directoryHint: .isDirectory)
+        let isCopy = url.deletingLastPathComponent().resolvingSymlinksInPath().path == inbox.resolvingSymlinksInPath().path
+        await importFile(at: url, accessSecurityScope: true, removeAfterImport: isCopy)
+    }
+
+    /// Imports a file once any earlier imports are done. `accessSecurityScope` is for files picked from outside the sandbox.
     func importFile(at url: URL, accessSecurityScope: Bool = false, removeAfterImport: Bool = false) async {
-        guard !isImporting else { return }
+        let previous = lastImport
+        let task = Task {
+            await previous?.value
+            await runImport(at: url, accessSecurityScope: accessSecurityScope, removeAfterImport: removeAfterImport)
+        }
+        lastImport = task
+        await task.value
+    }
+
+    private func runImport(at url: URL, accessSecurityScope: Bool, removeAfterImport: Bool) async {
         progress = ImportProgress(stage: .extracting, fraction: 0)
         defer { progress = nil }
 
@@ -69,6 +89,9 @@ final class ReportStore {
 
     /// Imports files the Share extension dropped into the shared container.
     func importSharedFiles() async {
+        guard !isImportingSharedFiles else { return }
+        isImportingSharedFiles = true
+        defer { isImportingSharedFiles = false }
         guard let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: Self.appGroup) else { return }
         let inbox = container.appending(path: "Inbox", directoryHint: .isDirectory)
         let files = (try? FileManager.default.contentsOfDirectory(at: inbox, includingPropertiesForKeys: [.creationDateKey])) ?? []

@@ -218,8 +218,6 @@ struct CompareView: View {
     }
 
     private var metrics: [Metric] {
-        func rate(_ value: Double) -> String { Format.percentPerHour(value) }
-        func hours(_ value: Double) -> String { Format.hours(value) }
         let drainA = dayA.drain, drainB = dayB.drain
         let peakA = dayA.temperature?.bins.map(\.maximum).max(), peakB = dayB.temperature?.bins.map(\.maximum).max()
         func averageNits(_ day: DayReport) -> Double? {
@@ -227,13 +225,13 @@ struct CompareView: View {
         }
         return [
             Metric(name: "Battery Used", a: dayA.stats.used, b: dayB.stats.used, format: { "\(Int($0.rounded()))%" }, lowerIsBetter: nil),
-            Metric(name: "Time on Battery", a: dayA.stats.hoursOnBattery, b: dayB.stats.hoursOnBattery, format: hours, lowerIsBetter: nil),
-            Metric(name: "Screen On", a: dayA.screenOnSeconds.map { $0 / 3600 }, b: dayB.screenOnSeconds.map { $0 / 3600 }, format: hours, lowerIsBetter: nil),
-            Metric(name: "Screen-Off Drain", a: drainA?.screenOffPerHour, b: drainB?.screenOffPerHour, format: rate, lowerIsBetter: true),
-            Metric(name: "Screen-On Drain", a: drainA?.screenOnPerHour, b: drainB?.screenOnPerHour, format: rate, lowerIsBetter: true),
-            Metric(name: "Full Charge at Pace", a: drainA?.fullChargeHours, b: drainB?.fullChargeHours, format: hours, lowerIsBetter: false),
+            Metric(name: "Time on Battery", a: dayA.stats.hoursOnBattery, b: dayB.stats.hoursOnBattery, format: Format.hours(_:), lowerIsBetter: nil),
+            Metric(name: "Screen On", a: dayA.screenOnSeconds.map { $0 / 3600 }, b: dayB.screenOnSeconds.map { $0 / 3600 }, format: Format.hours(_:), lowerIsBetter: nil),
+            Metric(name: "Screen-Off Drain", a: drainA?.screenOffPerHour, b: drainB?.screenOffPerHour, format: Format.percentPerHour, lowerIsBetter: true),
+            Metric(name: "Screen-On Drain", a: drainA?.screenOnPerHour, b: drainB?.screenOnPerHour, format: Format.percentPerHour, lowerIsBetter: true),
+            Metric(name: "Full Charge at Pace", a: drainA?.fullChargeHours, b: drainB?.fullChargeHours, format: Format.hours(_:), lowerIsBetter: false),
             Metric(name: "Always-On Display", a: dayA.alwaysOnSeconds.map { $0 / 3600 }, b: dayB.alwaysOnSeconds.map { $0 / 3600 },
-                   format: { $0 > 0 ? hours($0) : String(localized: "Off") }, lowerIsBetter: true),
+                   format: { $0 > 0 ? Format.hours($0) : String(localized: "Off") }, lowerIsBetter: true),
             Metric(name: "Energy Used", a: dayA.energyWh, b: dayB.energyWh, format: { Format.wh($0, digits: 1) }, lowerIsBetter: nil),
             Metric(name: "Display-Off Energy", a: dayA.backgroundShare.map { $0 * 100 }, b: dayB.backgroundShare.map { $0 * 100 },
                    format: { "\(Int($0.rounded()))%" }, lowerIsBetter: true),
@@ -301,7 +299,7 @@ struct CompareView: View {
             + (dayB.components ?? []).map { Bar(id: "b-\($0.name)", category: $0.displayName, day: labelB, value: $0.wh) }
         if !bars.isEmpty {
             Section("Energy by Component") {
-                groupedChart(bars, unit: "Wh", categories: (dayA.components ?? dayB.components ?? []).map(\.displayName))
+                groupedChart(bars, categories: (dayA.components ?? dayB.components ?? []).map(\.displayName))
             }
         }
     }
@@ -310,14 +308,14 @@ struct CompareView: View {
     private var appsSection: some View {
         let appsA = dayA.apps ?? [], appsB = dayB.apps ?? []
         let ids = topAppIDs(appsA, appsB)
-        let names = Dictionary((appsA + appsB).map { ($0.bundleID, $0.displayName) }, uniquingKeysWith: { first, _ in first })
+        let names = ProcessNames.chartLabels(for: (appsA + appsB).filter { ids.contains($0.bundleID) }.map { ($0.bundleID, $0.displayName) })
         let bars = ids.flatMap { id in
             [Bar(id: "a-\(id)", category: names[id] ?? id, day: labelA, value: Double(appsA.first { $0.bundleID == id }?.total ?? 0) / 1000),
              Bar(id: "b-\(id)", category: names[id] ?? id, day: labelB, value: Double(appsB.first { $0.bundleID == id }?.total ?? 0) / 1000)]
         }
         if !bars.isEmpty {
             Section {
-                groupedChart(bars, unit: "Wh", categories: ids.map { names[$0] ?? $0 })
+                groupedChart(bars, categories: ids.map { names[$0] ?? $0 })
             } header: {
                 Text("Top Apps & Processes")
             } footer: {
@@ -335,7 +333,7 @@ struct CompareView: View {
         return ids
     }
 
-    private func groupedChart(_ bars: [Bar], unit: String, categories: [String]) -> some View {
+    private func groupedChart(_ bars: [Bar], categories: [String]) -> some View {
         Chart(bars) { bar in
             BarMark(x: .value(ChartLabel.energy, bar.value), y: .value(ChartLabel.category, bar.category))
                 .foregroundStyle(by: .value(ChartLabel.day, bar.day))
@@ -349,7 +347,7 @@ struct CompareView: View {
         .chartXAxis {
             AxisMarks { value in
                 AxisGridLine()
-                AxisValueLabel { Text("\(value.as(Double.self) ?? 0, format: .number.precision(.fractionLength(0...1))) \(unit)") }
+                AxisValueLabel { Text("\(value.as(Double.self) ?? 0, format: .number.precision(.fractionLength(0...1))) Wh") }
             }
         }
         .frame(height: CGFloat(categories.count) * 44 + 40)

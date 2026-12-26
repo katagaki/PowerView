@@ -6,7 +6,8 @@ struct FlowLegend: View {
 
     var body: some View {
         FlowLayout(spacing: 12, lineSpacing: 6) {
-            ForEach(items, id: \.0) { name, color in
+            ForEach(items.indices, id: \.self) { index in
+                let (name, color) = items[index]
                 HStack(spacing: 4) {
                     RoundedRectangle(cornerRadius: 2).fill(color).frame(width: 10, height: 10)
                     Text(name)

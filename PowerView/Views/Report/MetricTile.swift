@@ -8,6 +8,7 @@ struct MetricTile: View {
     let value: String?
     let unit: String
     let detail: String?
+    var detailLineLimit = 1
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -34,8 +35,8 @@ struct MetricTile: View {
             Text(detail ?? " ")
                 .font(.caption)
                 .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .lineLimit(detailLineLimit)
+                .minimumScaleFactor(detailLineLimit == 1 ? 0.8 : 1)
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .padding(14)

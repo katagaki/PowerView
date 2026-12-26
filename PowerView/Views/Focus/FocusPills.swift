@@ -17,7 +17,7 @@ struct FocusPills: View {
     var body: some View {
         // Sits at the leading edge, and scrolls when the row doesn't fit.
         ScrollView(.horizontal) {
-            row(showsIcons: true)
+            row
         }
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
@@ -25,29 +25,29 @@ struct FocusPills: View {
         .sensoryFeedback(.selection, trigger: focus)
     }
 
-    private func row(showsIcons: Bool) -> some View {
+    private var row: some View {
         GlassEffectContainer(spacing: 6) {
             HStack(spacing: 6) {
                 Button {
                     withAnimation(.snappy) { focus = .overall }
                 } label: {
                     pillLabel(String(localized: "Overall", comment: "A pill that shows the whole report, not one component or app."),
-                              systemImage: showsIcons ? "square.grid.2x2" : nil, isSelected: focus == .overall, hasMenu: false)
+                              systemImage: "square.grid.2x2", isSelected: focus == .overall, hasMenu: false)
                 }
                 .buttonStyle(.plain)
                 .glassPill(isSelected: focus == .overall)
                 .accessibilityAddTraits(focus == .overall ? .isSelected : [])
 
                 if !options.hardware.isEmpty {
-                    hardwareMenu(showsIcon: showsIcons)
+                    hardwareMenu
                 }
                 if !options.apps.isEmpty {
                     appMenu(options.apps, title: String(localized: "Apps", comment: "Apps someone opens, as opposed to parts of iOS. Shown in a small pill, so keep it short."),
-                            systemImage: showsIcons ? "square.grid.3x3.fill" : nil, isSystem: false)
+                            systemImage: "square.grid.3x3.fill", isSystem: false)
                 }
                 if !options.systemProcesses.isEmpty {
                     appMenu(options.systemProcesses, title: String(localized: "System", comment: "The operating system, in place of an app name."),
-                            systemImage: showsIcons ? "gearshape.2" : nil, isSystem: true)
+                            systemImage: "gearshape.2", isSystem: true)
                 }
             }
             .padding(.horizontal, 16)
@@ -55,7 +55,7 @@ struct FocusPills: View {
         }
     }
 
-    private func hardwareMenu(showsIcon: Bool) -> some View {
+    private var hardwareMenu: some View {
         Menu {
             ForEach(options.hardware, id: \.self) { name in
                 menuItem(.hardware(name), title: ComponentEnergy.displayName(for: name),
@@ -63,7 +63,7 @@ struct FocusPills: View {
             }
         } label: {
             pillLabel(selectedHardware.map(ComponentEnergy.shortName(for:)) ?? String(localized: "Hardware", comment: "Hardware components, such as the display and the cellular modem."),
-                      systemImage: showsIcon ? selectedHardware.map(ComponentEnergy.systemImage(for:)) ?? "cpu" : nil,
+                      systemImage: selectedHardware.map(ComponentEnergy.systemImage(for:)) ?? "cpu",
                       isSelected: selectedHardware != nil, hasMenu: true)
         }
         .menuStyle(.button)
@@ -72,7 +72,7 @@ struct FocusPills: View {
     }
 
     /// A dropdown of apps or of system processes, whose pill shows the pick when it's one of them.
-    private func appMenu(_ apps: [FocusApp], title: String, systemImage: String?, isSystem: Bool) -> some View {
+    private func appMenu(_ apps: [FocusApp], title: String, systemImage: String, isSystem: Bool) -> some View {
         let picked = selectedApp.flatMap { $0.isSystem == isSystem ? $0 : nil }
         return Menu {
             ForEach(apps) { app in

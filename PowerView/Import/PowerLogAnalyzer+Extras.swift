@@ -3,17 +3,17 @@ import Foundation
 /// Notifications, wakes, temperature and charging sessions.
 nonisolated extension PowerLogAnalyzer {
 
-    private static let notificationTable = "PLSpringBoardAgent_Aggregate_SBNotifications_Aggregate"
-    private static let powerStateTable = "PLSleepWakeAgent_EventForward_PowerState"
+    static let notificationTable = "PLSpringBoardAgent_Aggregate_SBNotifications_Aggregate"
+    static let powerStateTable = "PLSleepWakeAgent_EventForward_PowerState"
     private static let wakeReasonTable = "PLSleepWakeAgent_EventForward_PowerState_Array_Reason"
-    private static let batteryDetailTable = "PLBatteryAgent_EventBackward_Battery"
-    private static let thermalModelTable = "BatteryIntelligence_ThermalModel_Sample_7_2"
+    static let batteryDetailTable = "PLBatteryAgent_EventBackward_Battery"
+    static let thermalModelTable = "BatteryIntelligence_ThermalModel_Sample_7_2"
     private static let chargingTable = "PLBatteryAgent_EventInterval_Charging"
     private static let adapterTable = "PLBatteryAgent_EventForward_AdapterDetails"
 
     // MARK: - Notifications
 
-    func notifications(start a: Double, end b: Double, hours: Int = 24) -> (apps: [NotificationApp], byHour: [Int])? {
+    func notifications(start a: Double, end b: Double, hours: Int) -> (apps: [NotificationApp], byHour: [Int])? {
         let rows = db.rows("""
             select timestamp, NotificationBundleID, Count, coalesce(BgWakingCount, 0) + coalesce(FgWakingCount, 0)
             from \(Self.notificationTable) where timestamp >= ? and timestamp < ?
@@ -37,9 +37,8 @@ nonisolated extension PowerLogAnalyzer {
     // MARK: - Wakes
 
     /// Wakes from sleep, grouped by hour and by the hardware that triggered them.
-    func wakes(start a: Double, end b: Double, from s: Double? = nil, hours: Int = 24) -> WakeSummary? {
+    func wakes(start a: Double, end b: Double, from s: Double, hours: Int) -> WakeSummary? {
         guard db.tableExists(Self.powerStateTable) else { return nil }
-        let s = s ?? a
         let wakes = db.rows("select ID, timestamp from \(Self.powerStateTable) where Event = 0 and timestamp >= ? and timestamp < ?", s, b)
         guard !wakes.isEmpty else { return nil }
         var reasonsByWake: [Int: [String]] = [:]
@@ -77,9 +76,9 @@ nonisolated extension PowerLogAnalyzer {
 
     /// Battery temperature in 15-minute bins. Uses the continuous battery log where kept,
     /// otherwise the sparser thermal model samples recorded around charging.
-    func temperature(start a: Double, end b: Double, from s: Double? = nil, hours: Int = 24) -> TemperatureSeries? {
+    func temperature(start a: Double, end b: Double, from s: Double, hours: Int) -> TemperatureSeries? {
         func bins(_ sql: String) -> [TemperatureBin] {
-            db.rows(sql, a, s ?? a, b).compactMap { row in
+            db.rows(sql, a, s, b).compactMap { row in
                 guard let bin = row[0].int, (0..<hours * 4).contains(bin), let average = row[1].double, let maximum = row[2].double,
                       average > 0, average < 80 else { return nil }
                 return TemperatureBin(bin: bin, average: (average * 10).rounded() / 10, maximum: (maximum * 10).rounded() / 10)
@@ -115,7 +114,7 @@ nonisolated extension PowerLogAnalyzer {
                 merged.append(interval)
             }
         }
-        let levels = db.rows("select timestamp, Level from PLBatteryAgent_EventBackward_BatteryUI order by timestamp")
+        let levels = db.rows("select timestamp, Level from \(Self.batteryTable) order by timestamp")
             .compactMap { row -> (Double, Int)? in
                 guard let t = row[0].double, let level = row[1].double else { return nil }
                 return (t, Int(level.rounded()))
@@ -148,11 +147,11 @@ nonisolated extension PowerLogAnalyzer {
 
 nonisolated extension PowerLogAnalyzer {
 
-    private static let screenStateTable = "PLScreenStateAgent_EventForward_ScreenState"
-    private static let displayTable = "PLDisplayAgent_EventForward_Display"
+    static let screenStateTable = "PLScreenStateAgent_EventForward_ScreenState"
+    static let displayTable = "PLDisplayAgent_EventForward_Display"
 
     /// Which app was in front during each screen-on interval.
-    func screenApps(start a: Double, end b: Double, from s: Double? = nil, hours: Int = 24, screen: [HourRange]) -> ScreenAppTimeline? {
+    func screenApps(start a: Double, end b: Double, from s: Double, hours: Int, screen: [HourRange]) -> ScreenAppTimeline? {
         guard !screen.isEmpty, db.tableExists(Self.screenStateTable) else { return nil }
         // Role 5 is Picture in Picture: a floating video over another app, not the app on screen.
         let mainScreen = db.columns(of: Self.screenStateTable).contains("AppRole")
@@ -163,7 +162,7 @@ nonisolated extension PowerLogAnalyzer {
             where \(mainScreen) and bundleID is not null and timestamp < ?
               and timestamp >= coalesce((select max(timestamp) from \(Self.screenStateTable) where \(mainScreen) and timestamp < ?), ?)
             order by timestamp
-            """, b, s ?? a, s ?? a)
+            """, b, s, s)
             .compactMap { row -> (Double, String)? in
                 guard let t = row[0].double, let id = row[1].string else { return nil }
                 return ((t - a) / 3600, ProcessNames.screenGroup(for: id))
@@ -191,12 +190,12 @@ nonisolated extension PowerLogAnalyzer {
     }
 
     /// Display brightness in nits and ambient light, averaged over 15 minutes while the screen was lit.
-    func brightness(start a: Double, end b: Double, from s: Double? = nil, hours: Int = 24) -> [BrightnessBin]? {
+    func brightness(start a: Double, end b: Double, from s: Double, hours: Int) -> [BrightnessBin]? {
         guard db.tableExists(Self.displayTable) else { return nil }
         let bins = db.rows("""
             select cast((timestamp - ?) / 900 as int) k, avg(mNits) / 1000, max(mNits) / 1000, avg(case when lux >= 0 then lux end)
             from \(Self.displayTable) where mNits > 0 and timestamp >= ? and timestamp < ? group by k
-            """, a, s ?? a, b)
+            """, a, s, b)
             .compactMap { row -> BrightnessBin? in
                 guard let bin = row[0].int, (0..<hours * 4).contains(bin), let nits = row[1].double, let maxNits = row[2].double else { return nil }
                 return BrightnessBin(bin: bin, nits: nits.rounded(), maxNits: maxNits.rounded(), lux: row[3].double.map { $0.rounded() })

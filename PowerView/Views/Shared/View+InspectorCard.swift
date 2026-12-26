@@ -9,4 +9,16 @@ extension View {
             .shadow(color: .black.opacity(0.15), radius: 12, y: 4)
             .transition(.opacity)
     }
+
+    /// A name and value in an inspector card's grid.
+    func row(_ name: LocalizedStringResource, _ value: String) -> some View {
+        GridRow {
+            Text(name)
+            Text(value)
+                .monospacedDigit()
+                .fontWeight(.semibold)
+                .gridColumnAlignment(.trailing)
+        }
+        .font(.footnote)
+    }
 }

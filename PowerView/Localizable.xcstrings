@@ -24,17 +24,6 @@
         }
       }
     },
-    "%@ %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ %2$@"
-          }
-        }
-      },
-      "shouldTranslate" : false
-    },
     "%@ (max %@)" : {
       "comment" : "Average, then highest, screen brightness.",
       "localizations" : {

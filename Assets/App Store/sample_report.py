@@ -247,7 +247,7 @@ class Day:
         return spans
 
 
-def build_day(sim, tier, end_minute, all_days, index, flagged):
+def build_day(sim, tier, end_minute, all_days, index):
     rng = sim.rng
     end = end_minute
     minutes = range(end)
@@ -493,11 +493,11 @@ def make_report(report_id, last_date, day_count, capture_minute, device, product
         sims.append(sim)
         level, plugged = sim.levels[-1], sim.charging[-1]
 
-    days, flagged = [], []
+    days = []
     for index, sim in enumerate(sims):
         tier = "daily" if index < day_count - 16 else "hourly" if index < day_count - 4 else "detailed"
         end = capture_minute if index == day_count - 1 else 1440
-        days.append(build_day(sim, tier, end, sims, index, flagged))
+        days.append(build_day(sim, tier, end, sims, index))
 
     # Charging sessions, joining spans that cross midnight.
     sessions = []

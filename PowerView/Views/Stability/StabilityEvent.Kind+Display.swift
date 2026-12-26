@@ -63,7 +63,4 @@ extension StabilityEvent.Kind {
         case .memoryLimit: 7
         }
     }
-
-    /// CPU and disk-write reports matter for battery life; the rest are reliability.
-    var affectsBattery: Bool { self == .cpuLimit || self == .diskWriteLimit }
 }

@@ -40,9 +40,6 @@ nonisolated extension DayReport {
         return 1 - screenEnergyWh / energyWh
     }
 
-    var topOnScreenApp: AppEnergy? { apps?.max { $0.screen < $1.screen } }
-    var topBackgroundApp: AppEnergy? { apps?.max { $0.background < $1.background } }
-
     /// Battery percentage lost in each hour.
     var hourlyDrain: [Double] {
         let hours = axis.hours

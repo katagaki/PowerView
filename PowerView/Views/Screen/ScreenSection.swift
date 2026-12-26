@@ -107,23 +107,13 @@ struct ScreenSection: View {
                 Text(day.axis.clock(selection))
                     .font(.headline)
                 Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 3) {
-                    row("On Screen", app.map { ProcessNames.displayName(for: $0.appID) } ?? String(localized: "Screen off"))
+                    row("On Screen", app.map { ProcessNames.displayName(for: $0.appID) }
+                        ?? (day.isScreenOn(at: selection) == false ? String(localized: "Screen off") : "—"))
                     row("Brightness", brightness.map { String(localized: "\(Format.nits($0.nits)) (max \(Format.nits($0.maxNits)))", comment: "Average, then highest, screen brightness.") } ?? "—")
                     row("Ambient Light", brightness?.lux.map { Format.lux($0) } ?? "—")
                 }
             }
         }
         .inspectorCardStyle()
-    }
-
-    private func row(_ name: LocalizedStringResource, _ value: String) -> some View {
-        GridRow {
-            Text(name)
-            Text(value)
-                .monospacedDigit()
-                .fontWeight(.semibold)
-                .gridColumnAlignment(.trailing)
-        }
-        .font(.footnote)
     }
 }

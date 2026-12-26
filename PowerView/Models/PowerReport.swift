@@ -37,11 +37,6 @@ nonisolated struct BatteryInfo: Codable, Sendable {
     var cycleCount: Int?
     var designCapacity: Int?
     var maximumCapacity: Int?
-
-    var healthPercent: Int? {
-        guard let designCapacity, let maximumCapacity, designCapacity > 0 else { return nil }
-        return min(100, Int((Double(maximumCapacity) / Double(designCapacity) * 100).rounded()))
-    }
 }
 
 /// How much detail the power log still kept for a day. Older days are summarised more coarsely.

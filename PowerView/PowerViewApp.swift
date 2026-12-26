@@ -10,7 +10,7 @@ struct PowerViewApp: App {
             ContentView()
                 .environment(store)
                 .onOpenURL { url in
-                    Task { await store.importFile(at: url, accessSecurityScope: true) }
+                    Task { await store.importOpenedFile(at: url) }
                 }
                 .onChange(of: scenePhase, initial: true) { _, phase in
                     if phase == .active {

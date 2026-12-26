@@ -13,15 +13,16 @@ struct NotificationsSection: View {
             Section {
                 if let apps = day.notifications {
                     let top = Array(apps.prefix(6))
+                    let labels = ProcessNames.chartLabels(for: top.map { ($0.bundleID, $0.displayName) })
                     Text(verbatim: summary(apps))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .padding(.top, 4)
                         .listRowSeparator(.hidden)
                     Chart(top) { app in
-                        BarMark(x: .value(ChartLabel.notifications, app.wokePhone), y: .value(ChartLabel.app, app.displayName))
+                        BarMark(x: .value(ChartLabel.notifications, app.wokePhone), y: .value(ChartLabel.app, labels[app.bundleID] ?? app.displayName))
                             .foregroundStyle(by: .value(ChartLabel.kind, wokeLabel))
-                        BarMark(x: .value(ChartLabel.notifications, max(0, app.count - app.wokePhone)), y: .value(ChartLabel.app, app.displayName))
+                        BarMark(x: .value(ChartLabel.notifications, max(0, app.count - app.wokePhone)), y: .value(ChartLabel.app, labels[app.bundleID] ?? app.displayName))
                             .foregroundStyle(by: .value(ChartLabel.kind, quietLabel))
                             .annotation(position: .trailing, spacing: 4) {
                                 Text("\(app.count)")

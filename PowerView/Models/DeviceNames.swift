@@ -45,6 +45,17 @@ nonisolated enum ProcessNames {
         localized(name)
     }
 
+    /// Chart categories by identifier. Charts merge equal categories, so repeated names get trailing spaces.
+    static func chartLabels(for apps: [(id: String, name: String)]) -> [String: String] {
+        var labels: [String: String] = [:], used: Set<String> = []
+        for (id, name) in apps where labels[id] == nil {
+            var label = name
+            while !used.insert(label).inserted { label += " " }
+            labels[id] = label
+        }
+        return labels
+    }
+
     /// `name(for:)` stays in English because its result is saved in reports. This translates it for display.
     private static func localized(_ name: String) -> String {
         switch name {

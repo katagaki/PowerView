@@ -44,7 +44,6 @@ nonisolated enum Format {
         minutes(Int((seconds / 60).rounded()))
     }
 
-    /// A drain rate, e.g. "1.2%/h".
     static func percentPerHour(_ value: Double) -> String {
         String(localized: "\(decimal(value))%/h", comment: "A battery drain rate in percent per hour, e.g. 1.2%/h.")
     }

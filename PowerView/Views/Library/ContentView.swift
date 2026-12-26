@@ -28,6 +28,7 @@ struct ContentView: View {
             .navigationTitle("PowerView")
             .navigationDestination(for: UUID.self) { id in
                 ReportLoaderView(id: id)
+                    .id(id)
             }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {

@@ -123,34 +123,7 @@ struct ChargingView: View {
     }
 
     private func tile(_ title: LocalizedStringResource, _ image: String, _ tint: Color, _ value: String, _ unit: String, _ detail: String?) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Label {
-                Text(title)
-            } icon: {
-                Image(systemName: image)
-            }
-                .labelStyle(.compact)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(tint)
-            HStack(alignment: .firstTextBaseline, spacing: 2) {
-                Text(value)
-                    .font(.title.weight(.semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                Text(unit)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
-            }
-            .monospacedDigit()
-            Text(detail ?? " ")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(2)
-        }
-        .frame(maxWidth: .infinity, alignment: .topLeading)
-        .padding(14)
-        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 20))
-        .accessibilityElement(children: .combine)
+        MetricTile(title: title, systemImage: image, tint: tint, value: value, unit: unit, detail: detail, detailLineLimit: 2)
     }
 
     // MARK: - Charts
