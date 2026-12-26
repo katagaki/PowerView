@@ -310,7 +310,7 @@ struct CompareView: View {
     private var appsSection: some View {
         let appsA = dayA.apps ?? [], appsB = dayB.apps ?? []
         let ids = topAppIDs(appsA, appsB)
-        let names = Dictionary((appsA + appsB).map { ($0.bundleID, $0.displayName) }, uniquingKeysWith: { first, _ in first })
+        let names = ProcessNames.chartLabels(for: (appsA + appsB).filter { ids.contains($0.bundleID) }.map { ($0.bundleID, $0.displayName) })
         let bars = ids.flatMap { id in
             [Bar(id: "a-\(id)", category: names[id] ?? id, day: labelA, value: Double(appsA.first { $0.bundleID == id }?.total ?? 0) / 1000),
              Bar(id: "b-\(id)", category: names[id] ?? id, day: labelB, value: Double(appsB.first { $0.bundleID == id }?.total ?? 0) / 1000)]

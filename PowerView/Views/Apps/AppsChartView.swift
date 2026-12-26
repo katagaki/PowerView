@@ -12,11 +12,12 @@ struct AppsChartView: View {
     private var top: [AppEnergy] { Array(apps.prefix(10)) }
 
     var body: some View {
+        let labels = ProcessNames.chartLabels(for: top.map { ($0.bundleID, $0.displayName) })
         VStack(alignment: .leading, spacing: 12) {
             Chart(top) { app in
-                BarMark(x: .value(ChartLabel.energy, Double(app.screen) / 1000), y: .value(ChartLabel.app, app.displayName))
+                BarMark(x: .value(ChartLabel.energy, Double(app.screen) / 1000), y: .value(ChartLabel.app, labels[app.bundleID] ?? app.displayName))
                     .foregroundStyle(by: .value(ChartLabel.kind, onScreenLabel))
-                BarMark(x: .value(ChartLabel.energy, Double(app.background) / 1000), y: .value(ChartLabel.app, app.displayName))
+                BarMark(x: .value(ChartLabel.energy, Double(app.background) / 1000), y: .value(ChartLabel.app, labels[app.bundleID] ?? app.displayName))
                     .foregroundStyle(by: .value(ChartLabel.kind, backgroundLabel))
                     .annotation(position: .trailing, spacing: 4) {
                         Text(Format.decimal(Double(app.total) / 1000, digits: 2))
@@ -24,7 +25,7 @@ struct AppsChartView: View {
                             .monospacedDigit()
                             .foregroundStyle(.secondary)
                     }
-                    .opacity(selectedName == nil || selectedName == app.displayName ? 1 : 0.35)
+                    .opacity(selectedName == nil || selectedName == labels[app.bundleID] ? 1 : 0.35)
             }
             .chartForegroundStyleScale([onScreenLabel: Color.blue, backgroundLabel: Color.orange])
             .chartLegend(position: .top, alignment: .leading)
@@ -43,7 +44,7 @@ struct AppsChartView: View {
             .chartYSelection(value: $selectedName)
             .frame(height: CGFloat(top.count) * 30 + 50)
 
-            if let app = top.first(where: { $0.displayName == selectedName }) {
+            if let app = top.first(where: { labels[$0.bundleID] == selectedName }) {
                 AppSummary(app: app)
                     .transition(.opacity)
             }
