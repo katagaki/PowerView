@@ -1314,24 +1314,24 @@
         }
       }
     },
-    "A sysdiagnose contains personal data. PowerView reads only the power log and processes it on this device." : {
+    "A sysdiagnose contains personal data. PowerView uses the power log, device info, crash and hang reports, and memory information to build the report. Everything is processed on this device." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "sysdiagnoseには個人データが含まれています。PowerViewは電源ログのみを読み取り、このデバイス上で処理します。"
+            "value" : "sysdiagnoseには個人データが含まれています。PowerViewは、電源ログ、デバイス情報、クラッシュや応答なしのレポート、メモリ情報を使用してレポートを作成します。処理はすべてこのデバイス上で行われます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "sysdiagnose包含个人数据。PowerView仅读取电源日志，并在此设备上进行处理。"
+            "value" : "sysdiagnose包含个人数据。PowerView使用电源日志、设备信息、崩溃和无响应报告以及内存信息来生成报告。所有处理均在此设备上进行。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "sysdiagnose包含個人資料。PowerView僅讀取電源記錄，並在此裝置上處理。"
+            "value" : "sysdiagnose包含個人資料。PowerView使用電源記錄、裝置資訊、當機和無回應報告以及記憶體資訊來產生報告。所有處理皆在此裝置上進行。"
           }
         }
       }

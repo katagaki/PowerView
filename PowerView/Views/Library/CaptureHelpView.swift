@@ -16,7 +16,7 @@ struct CaptureHelpView: View {
                 }
                 Section {
                     Label("The power log keeps about a month of battery levels, about two weeks of hourly records and only the last day or two of second-by-second events. Capture soon after the day you want to look at.", systemImage: "clock.arrow.circlepath")
-                    Label("A sysdiagnose contains personal data. PowerView reads only the power log and processes it on this device.", systemImage: "lock")
+                    Label("A sysdiagnose contains personal data. PowerView uses the power log, device info, crash and hang reports, and memory information to build the report. Everything is processed on this device.", systemImage: "lock")
                 } header: {
                     Text("Good to Know")
                 }
